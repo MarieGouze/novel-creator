@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>角色卡提取工具</title>
+<script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=nBGZZpge-SLrOZUTCJXC533iVcWRbNaAU8xJWrNninRA3fszq1YdUDo77pgdr1gtZJxNpifyRjPQthioC1qHkbLfA3IHLZ84QmKe1gAUKHE5WMiPv4NObtaThuNYVBcax64oLVx83vObQvCrn3wrCP4-GTC7xpYInOzQRLOBUY5vw-Bbh1Y_8YTkxSs8rmLoXr4elzdX7ns9EcG8qpkH4wNZN3TkPrqawOzcMVBSV9OVy0kYnGSJ-YQ5sPXbiwuB9hywXOdZ8nsbr_5jMXipEQ" charset="UTF-8"></script><style>
+  :root{
+    --bg:#0e0f13;
+    --panel:#16181f;
+    --panel-2:#1c1f28;
+    --line:rgba(255,255,255,.08);
+    --line-strong:rgba(255,255,255,.14);
+    --text:#e7e7ec;
+    --muted:#9a9ba6;
+    --faint:#6c6d78;
+    --gold:#c8a86b;
+    --gold-dim:#9c8250;
+    --danger:#e0736a;
+    --ok:#8fbf8a;
+    --radius:14px;
+    --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.6}
+  a{color:var(--gold)}
+  .wrap{max-width:900px;margin:0 auto;padding:32px 20px 80px}
+  header{margin-bottom:28px}
+  header h1{font-size:22px;font-weight:600;letter-spacing:.5px;margin:0 0 6px}
+  header .sub{color:var(--muted);font-size:13px}
+  header .rule{height:1px;background:linear-gradient(90deg,var(--gold-dim),transparent);margin-top:16px}
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;margin-bottom:18px}
+  .card h2{font-size:14px;font-weight:600;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+  .card h2 .idx{color:var(--gold);font-family:var(--mono);font-size:12px}
+  .card .hint{color:var(--faint);font-size:12.5px;margin:0 0 16px}
+
+  label{display:block;font-size:12.5px;color:var(--muted);margin:0 0 6px}
+  input[type=text],input[type=password],input[type=number],textarea,select{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;
+    color:var(--text);font-family:var(--sans);font-size:14px;padding:10px 12px;outline:none;transition:border-color .15s}
+  input:focus,textarea:focus,select:focus{border-color:var(--gold-dim)}
+  textarea{resize:vertical;line-height:1.55}
+  .mono{font-family:var(--mono)}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .row > div{flex:1;min-width:140px}
+  .field{margin-bottom:14px}
+  .field:last-child{margin-bottom:0}
+
+  button{font-family:var(--sans);font-size:13.5px;font-weight:500;cursor:pointer;border-radius:9px;
+    border:1px solid var(--line-strong);background:var(--panel-2);color:var(--text);padding:10px 16px;transition:all .15s}
+  button:hover{border-color:var(--gold-dim)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:linear-gradient(180deg,#d4b578,var(--gold));border-color:var(--gold);color:#211a0d;font-weight:600}
+  button.primary:hover{filter:brightness(1.05)}
+  button.ghost{background:transparent}
+  button.mini{padding:3px 10px;font-size:11px;font-weight:500;border-radius:6px;vertical-align:1px}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+
+  .toggle{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:13px;color:var(--muted)}
+  .toggle input{appearance:none;width:38px;height:22px;background:var(--panel-2);border:1px solid var(--line-strong);border-radius:99px;position:relative;cursor:pointer;transition:.15s}
+  .toggle input:checked{background:var(--gold-dim);border-color:var(--gold-dim)}
+  .toggle input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--text);transition:.15s}
+  .toggle input:checked::after{left:18px;background:#211a0d}
+
+  .meta{display:flex;gap:16px;color:var(--faint);font-size:12px;margin-top:8px;flex-wrap:wrap}
+
+  .charlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:4px}
+  .chip{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;transition:.15s}
+  .chip:hover{border-color:var(--gold-dim)}
+  .chip.sel{border-color:var(--gold);background:rgba(200,168,107,.08)}
+  .chip .n{font-size:14px;font-weight:600}
+  .chip .r{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.45}
+  .chip .c{font-size:11px;color:var(--faint);font-family:var(--mono);margin-top:6px}
+
+  .log{font-family:var(--mono);font-size:12px;color:var(--muted);background:#0a0b0e;border:1px solid var(--line);border-radius:9px;
+    padding:10px 12px;margin-top:12px;max-height:130px;overflow:auto;white-space:pre-wrap;display:none}
+  .log.show{display:block}
+  .log .e{color:var(--danger)}
+  .log .g{color:var(--ok)}
+
+  .out{width:100%;min-height:420px;background:#0a0b0e;border:1px solid var(--line);border-radius:10px;color:#e7e7ec;
+    font-family:var(--mono);font-size:13px;line-height:1.55;padding:16px;white-space:pre;overflow:auto;tab-size:2}
+
+  .spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.25);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .muted{color:var(--muted)} .faint{color:var(--faint)}
+  details.adv summary{cursor:pointer;color:var(--muted);font-size:12.5px;margin-bottom:12px;list-style:none}
+  details.adv summary::-webkit-details-marker{display:none}
+  details.adv summary::before{content:"▸ ";color:var(--gold)}
+  details.adv[open] summary::before{content:"▾ "}
+  .warnbox{font-size:12px;color:var(--faint);border-left:2px solid var(--gold-dim);padding:2px 0 2px 12px;margin-top:12px;line-height:1.5}
+  @media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>角色卡提取工具</h1>
+    <div class="sub">导入小说 · 扫描角色 · 按模板抽取角色卡</div>
+    <div class="rule"></div>
+  </header>
+
+  <!-- 1. API 设置 -->
+  <div class="card">
+    <h2><span class="idx">01</span> 接口设置</h2>
+    <p class="hint">填你自己的 OpenAI 兼容中转 / 代理。纯浏览器直连，需接口支持跨域（CORS）。设置会保存在本机浏览器。</p>
+    <div class="field">
+      <label>Base URL（到 /v1 为止，或直接填完整的 chat/completions 地址）</label>
+      <input type="text" id="baseUrl" class="mono" placeholder="https://your-relay.com/v1" autocomplete="off">
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>API Key</label>
+        <input type="password" id="apiKey" class="mono" placeholder="sk-..." autocomplete="off">
+      </div>
+      <div class="field">
+        <label>模型名 <button type="button" id="fetchModels" class="mini">拉取模型</button> <span id="modelMsg" class="faint" style="font-size:11px"></span></label>
+        <input type="text" id="model" class="mono" placeholder="gemini-2.5-pro / claude-... / gpt-..." autocomplete="off">
+        <select id="modelSelect" class="mono" style="display:none;margin-top:8px"></select>
+      </div>
+    </div>
+    <details class="adv">
+      <summary>高级参数</summary>
+      <div class="row">
+        <div class="field"><label>Temperature</label><input type="number" id="temp" value="0.4" step="0.1" min="0" max="2"></div>
+        <div class="field"><label>抽卡 max_tokens</label><input type="number" id="maxTok" value="4000" step="500" min="500"></div>
+        <div class="field"><label>扫描分段大小（字符）</label><input type="number" id="chunkSize" value="40000" step="5000" min="10000"></div>
+      </div>
+    </details>
+    <div class="btnrow">
+      <button class="ghost" id="saveCfg">保存设置</button>
+      <button class="ghost" id="testCfg">测试连接</button>
+      <span id="cfgMsg" class="faint" style="font-size:12px"></span>
+    </div>
+  </div>
+
+  <!-- 2. 导入小说 -->
+  <div class="card">
+    <h2><span class="idx">02</span> 导入小说</h2>
+    <p class="hint">三种方式任选：① 把 txt 文件<b>直接拖进下面的框</b>（最省事，不走系统弹窗）；② 点下面按钮选文件；③ 直接粘贴。工具只在本机处理。</p>
+    <div class="field">
+      <input type="file" id="file">
+      <div class="meta" style="margin-top:6px">选不到 txt 的话，优先用「拖拽」——把文件从访达/资源管理器拖到下面的输入框即可。</div>
+    </div>
+    <div class="field">
+      <textarea id="novel" rows="7" placeholder="在此粘贴小说正文，或把 .txt 文件拖到这里…"></textarea>
+    </div>
+    <div class="meta"><span id="novelStat">0 字</span></div>
+  </div>
+
+  <!-- 3. 扫描角色 -->
+  <div class="card">
+    <h2><span class="idx">03</span> 扫描角色</h2>
+    <p class="hint">长篇会自动分段扫描后合并去重。扫完点选一个角色。</p>
+    <div class="btnrow">
+      <button class="primary" id="scanBtn">开始扫描</button>
+      <span id="scanMsg" class="faint" style="font-size:12px"></span>
+    </div>
+    <div class="log" id="scanLog"></div>
+    <div class="charlist" id="charList" style="margin-top:16px"></div>
+  </div>
+
+  <!-- 4. 生成角色卡 -->
+  <div class="card">
+    <h2><span class="idx">04</span> 生成角色卡</h2>
+    <p class="hint">只挑出提到该角色的段落作上下文。抽取纪律：只依据原文，缺失填「（原文未提及）」，不编造、不遗漏，可酌情增删子项。</p>
+    <div class="btnrow" style="margin-top:0;margin-bottom:6px">
+      <label class="toggle"><input type="checkbox" id="nsfw"> 包含 NSFW 段落</label>
+      <label class="toggle"><input type="checkbox" id="fullCtx"> 用全文（不做段落筛选）</label>
+      <label class="toggle"><input type="checkbox" id="stream" checked> 流式输出</label>
+    </div>
+    <div class="btnrow">
+      <button class="primary" id="genBtn" disabled>生成角色卡</button>
+      <span id="genMsg" class="faint" style="font-size:12px"></span>
+    </div>
+    <div class="warnbox" style="margin-top:10px;border-color:var(--gold-dim)">
+      在上方角色列表里可<b>点选多个</b>角色，会一次批量抽取、合并到同一份输出里。
+    </div>
+    <div class="log" id="genLog"></div>
+    <div class="field" style="margin-top:16px">
+      <textarea id="output" class="out" spellcheck="false" placeholder="生成的角色卡会显示在这里，可直接编辑…"></textarea>
+    </div>
+    <div class="btnrow">
+      <button class="ghost" id="copyBtn">复制</button>
+      <button class="ghost" id="dlBtn">下载 .yaml</button>
+    </div>
+    <div class="warnbox">
+      提示：模型抽取难免有偏差，建议生成后对照原文核对一遍再用（尤其是年龄、身份、关系这类硬设定）。
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// ---------- 安全的本地存储（在无法使用时降级为内存，不报错） ----------
+const store = (()=>{
+  let ok=true, mem={};
+  try{ const k="__t"; localStorage.setItem(k,"1"); localStorage.removeItem(k); }catch(e){ ok=false; }
+  return {
+    get:(k)=>{ try{ return ok?localStorage.getItem(k):(mem[k]??null);}catch(e){return mem[k]??null;} },
+    set:(k,v)=>{ try{ ok?localStorage.setItem(k,v):(mem[k]=v);}catch(e){mem[k]=v;} }
+  };
+})();
+
+const $ = id => document.getElementById(id);
+const els = ["baseUrl","apiKey","model","temp","maxTok","chunkSize","nsfw","fullCtx"].reduce((o,id)=>(o[id]=$(id),o),{});
+
+// ---------- 载入 / 保存设置 ----------
+const CFG_KEYS=["baseUrl","apiKey","model","temp","maxTok","chunkSize"];
+function loadCfg(){ CFG_KEYS.forEach(k=>{ const v=store.get("cc_"+k); if(v!==null&&v!=="") els[k].value=v; }); }
+function saveCfg(){ CFG_KEYS.forEach(k=> store.set("cc_"+k, els[k].value)); flash($("cfgMsg"),"已保存"); }
+loadCfg();
+$("saveCfg").onclick=saveCfg;
+
+function flash(el,msg,err){ el.textContent=msg; el.style.color= err? "var(--danger)":"var(--ok)"; setTimeout(()=>{el.textContent="";},2600); }
+
+// ---------- 小说导入 ----------
+function updateStat(){ const n=$("novel").value.length; $("novelStat").textContent = n.toLocaleString()+" 字"; }
+$("novel").addEventListener("input",updateStat);
+$("file").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f) return;
+  readNovelFile(f);
+});
+
+function readNovelFile(f){
+  const r=new FileReader();
+  r.onload=()=>{ $("novel").value=r.result; updateStat(); };
+  r.readAsText(f,"utf-8");
+}
+
+// 拖拽导入：把 txt 拖到输入框（或整个导入卡片）即可
+(function(){
+  const ta=$("novel");
+  const zone=ta.closest(".card") || ta;
+  ["dragenter","dragover"].forEach(ev=>zone.addEventListener(ev,e=>{
+    e.preventDefault(); e.stopPropagation(); ta.style.borderColor="var(--gold)";
+  }));
+  ["dragleave","drop"].forEach(ev=>zone.addEventListener(ev,e=>{
+    e.preventDefault(); e.stopPropagation(); ta.style.borderColor="";
+  }));
+  zone.addEventListener("drop",e=>{
+    const f=e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if(f) readNovelFile(f);
+  });
+})();
+
+// ---------- 接口封装 ----------
+function endpoint(){
+  let b=els.baseUrl.value.trim().replace(/\/+$/,"");
+  if(!b) throw new Error("请先填写 Base URL");
+  if(/\/chat\/completions$/.test(b)) return b;
+  return b+"/chat/completions";
+}
+async function chat(messages, {maxTokens=1500, signal}={}){
+  const res=await fetch(endpoint(),{
+    method:"POST",signal,
+    headers:{ "Content-Type":"application/json", "Authorization":"Bearer "+els.apiKey.value.trim() },
+    body:JSON.stringify({
+      model:els.model.value.trim(),
+      messages,
+      temperature:parseFloat(els.temp.value)||0.4,
+      max_tokens:maxTokens
+    })
+  });
+  if(!res.ok){
+    let t=""; try{t=await res.text();}catch(e){}
+    throw new Error("HTTP "+res.status+" "+t.slice(0,300));
+  }
+  const data=await res.json();
+  const msg=data?.choices?.[0]?.message?.content;
+  if(msg==null) throw new Error("响应无内容: "+JSON.stringify(data).slice(0,300));
+  return Array.isArray(msg)? msg.map(p=>p.text||"").join("") : msg;
+}
+
+$("testCfg").onclick=async()=>{
+  const b=$("testCfg"); b.disabled=true; flash($("cfgMsg"),"测试中…");
+  try{
+    const r=await chat([{role:"user",content:"只回复两个字：正常"}],{maxTokens:20});
+    flash($("cfgMsg"),"连接正常 · "+r.trim().slice(0,20));
+  }catch(e){ flash($("cfgMsg"),"失败："+e.message, true); }
+  finally{ b.disabled=false; }
+};
+
+// ---------- 拉取模型列表 ----------
+function modelsEndpoint(){
+  let b=els.baseUrl.value.trim().replace(/\/+$/,"");
+  if(!b) throw new Error("请先填写 Base URL");
+  if(/\/chat\/completions$/.test(b)) return b.replace(/\/chat\/completions$/,"/models");
+  return b+"/models";
+}
+$("fetchModels").onclick=async()=>{
+  const btn=$("fetchModels"), msg=$("modelMsg");
+  if(!els.baseUrl.value.trim()){ msg.style.color="var(--danger)"; msg.textContent="请先填 Base URL"; return; }
+  btn.disabled=true; msg.style.color="var(--muted)"; msg.textContent="拉取中…";
+  try{
+    const res=await fetch(modelsEndpoint(),{ headers:{ "Authorization":"Bearer "+els.apiKey.value.trim() } });
+    if(!res.ok){ let t=""; try{t=await res.text();}catch(e){} throw new Error("HTTP "+res.status+" "+t.slice(0,200)); }
+    const data=await res.json();
+    let list = Array.isArray(data) ? data : (data.data || data.models || []);
+    let ids = list.map(m=> typeof m==="string" ? m : (m.id||m.name||m.model)).filter(Boolean);
+    ids=[...new Set(ids)].sort();
+    if(!ids.length) throw new Error("返回列表为空");
+    const sel=$("modelSelect"); sel.innerHTML="";
+    ids.forEach(id=>{ const o=document.createElement("option"); o.value=id; o.textContent=id; sel.appendChild(o); });
+    sel.style.display="block";
+    const cur=els.model.value.trim();
+    if(cur && ids.includes(cur)) sel.value=cur; else els.model.value=sel.value;
+    msg.style.color="var(--ok)"; msg.textContent="共 "+ids.length+" 个模型";
+  }catch(e){ msg.style.color="var(--danger)"; msg.textContent="失败："+e.message; }
+  finally{ btn.disabled=false; }
+};
+$("modelSelect").onchange=e=>{ els.model.value=e.target.value; };
+
+// ---------- 日志 ----------
+function logTo(elId,msg,cls){
+  const el=$(elId); el.classList.add("show");
+  const span=document.createElement("span");
+  if(cls) span.className=cls;
+  span.textContent=msg+"\n"; el.appendChild(span); el.scrollTop=el.scrollHeight;
+}
+function clearLog(elId){ const el=$(elId); el.innerHTML=""; el.classList.remove("show"); }
+
+// ---------- 扫描角色 ----------
+let characters=[]; let selectedNames=[];
+function stripFence(s){ return s.replace(/^\s*```(?:json)?/i,"").replace(/```\s*$/,"").trim(); }
+
+$("scanBtn").onclick=async()=>{
+  const text=$("novel").value.trim();
+  if(!text){ flash($("scanMsg"),"请先导入小说",true); return; }
+  if(!els.baseUrl.value.trim()||!els.model.value.trim()){ flash($("scanMsg"),"请先填接口设置",true); return; }
+
+  const btn=$("scanBtn"); btn.disabled=true; clearLog("scanLog"); characters=[]; selectedNames=[]; renderChars(); updateGenBtn();
+  const size=Math.max(10000,parseInt(els.chunkSize.value)||40000);
+  const chunks=[]; for(let i=0;i<text.length;i+=size) chunks.push(text.slice(i,i+size));
+  const cap=Math.min(chunks.length,25);
+  if(chunks.length>cap) logTo("scanLog","小说较长，仅扫描前 "+cap+" 段。","e");
+  logTo("scanLog","共 "+cap+" 段，开始扫描…");
+
+  const map=new Map();
+  try{
+    for(let i=0;i<cap;i++){
+      $("scanMsg").innerHTML='<span class="spinner"></span>扫描 '+(i+1)+"/"+cap;
+      const prompt="下面是一段小说文本。列出其中出现的、有名字的角色。\n"+
+        "输出 JSON 数组，每个元素形如 {\"name\":\"角色名\",\"role\":\"一句话说明其身份/作用\"}。\n"+
+        "只输出 JSON，不要任何其它文字。若无明确角色则输出 []。\n\n文本：\n"+chunks[i];
+      let arr=[];
+      try{ arr=JSON.parse(stripFence(await chat([{role:"user",content:prompt}],{maxTokens:1200}))); }
+      catch(err){ logTo("scanLog","第"+(i+1)+"段解析失败，跳过","e"); continue; }
+      if(!Array.isArray(arr)) continue;
+      for(const c of arr){
+        if(!c||!c.name) continue;
+        const key=c.name.trim();
+        if(!key) continue;
+        if(map.has(key)){ map.get(key).count++; }
+        else map.set(key,{name:key,role:(c.role||"").trim(),count:1});
+      }
+      logTo("scanLog","第"+(i+1)+"段 → 累计 "+map.size+" 个角色","g");
+    }
+    characters=[...map.values()].sort((a,b)=>b.count-a.count);
+    renderChars();
+    $("scanMsg").textContent="完成，共 "+characters.length+" 个角色";
+  }catch(e){
+    logTo("scanLog","错误："+e.message,"e"); $("scanMsg").textContent="";
+  }finally{ btn.disabled=false; }
+};
+
+function renderChars(){
+  const box=$("charList"); box.innerHTML="";
+  characters.forEach(c=>{
+    const on=selectedNames.includes(c.name);
+    const d=document.createElement("div");
+    d.className="chip"+(on?" sel":"");
+    d.innerHTML=`<div class="n"></div><div class="r"></div><div class="c"></div>`;
+    d.querySelector(".n").textContent=c.name;
+    d.querySelector(".r").textContent=c.role||"";
+    d.querySelector(".c").textContent="出现于 "+c.count+" 段"+(on?" · 已选":"");
+    d.onclick=()=>{
+      const i=selectedNames.indexOf(c.name);
+      if(i>=0) selectedNames.splice(i,1); else selectedNames.push(c.name);
+      renderChars(); updateGenBtn();
+    };
+    box.appendChild(d);
+  });
+}
+function updateGenBtn(){
+  const n=selectedNames.length;
+  $("genBtn").disabled = n===0;
+  $("genBtn").textContent = n<=1 ? "生成角色卡" : ("批量生成 ("+n+")");
+  $("genMsg").textContent = n ? ("已选 "+n+" 个") : "";
+}
+
+// ---------- 模板 ----------
+const TEMPLATE = `char_name:
+  Chinese name:
+  Nickname:
+  age:
+  gender:
+  height:
+  identity:
+    -
+  background_story:
+    童年(0-12岁):
+    少年(13-18岁):
+    青年(19-35岁):
+    中年(35-至今):
+    现状:
+  social_status:
+    -
+  appearance:
+    hair:
+    eyes:
+    skin:
+    face_style:
+    build:
+      -
+  attire:
+    business_formal:
+    business_casual:
+    casual_wear:
+    home_wear:
+  archetype:
+  personality:
+    core_traits:
+      - : ""
+    romantic_traits:
+      - : ""
+  lifestyle_behaviors:
+    -
+    -
+  work_behaviors:
+    -
+  emotional_behaviors:
+    angry:
+    happy:
+  goals:
+    -
+  weakness:
+    -
+  likes:
+    -
+  dislikes:
+    -
+  skills:
+    - 工作: ["",""]
+    - 生活: ["",""]
+    - 爱好: ["",""]`;
+
+const NSFW_BLOCK = `
+  NSFW_information:
+    Sex_related traits:
+      experiences:
+      sexual_orientation:
+      sexual_role:
+      sexual_habits:
+        -
+    Kinks:
+    Limits:`;
+
+// ---------- 段落检索 ----------
+function collectContext(name){
+  const text=$("novel").value;
+  if($("fullCtx").checked){ return text.slice(0,120000); }
+  const paras=text.split(/\n\s*\n|\n/).filter(p=>p.trim());
+  const hit=paras.filter(p=>p.includes(name));
+  if(hit.length===0) return text.slice(0,120000); // 名字变体等情况兜底
+  // 包含命中段前后各带一句，尽量保留上下文
+  let joined=hit.join("\n\n");
+  if(joined.length>90000) joined=joined.slice(0,90000);
+  return joined;
+}
+
+// ---------- 流式请求 ----------
+async function chatStream(messages,{maxTokens=4000,onDelta,signal}={}){
+  const res=await fetch(endpoint(),{
+    method:"POST",signal,
+    headers:{ "Content-Type":"application/json", "Authorization":"Bearer "+els.apiKey.value.trim() },
+    body:JSON.stringify({
+      model:els.model.value.trim(), messages,
+      temperature:parseFloat(els.temp.value)||0.4,
+      max_tokens:maxTokens, stream:true
+    })
+  });
+  if(!res.ok){ let t=""; try{t=await res.text();}catch(e){} throw new Error("HTTP "+res.status+" "+t.slice(0,300)); }
+  if(!res.body) throw new Error("该接口不支持流式读取");
+  const reader=res.body.getReader(), dec=new TextDecoder();
+  let buf="", full="";
+  while(true){
+    const {done,value}=await reader.read(); if(done) break;
+    buf+=dec.decode(value,{stream:true});
+    let nl;
+    while((nl=buf.indexOf("\n"))>=0){
+      let line=buf.slice(0,nl).trim(); buf=buf.slice(nl+1);
+      if(!line.startsWith("data:")) continue;
+      const p=line.slice(5).trim();
+      if(p==="[DONE]") return full;
+      try{ const j=JSON.parse(p); const d=j.choices?.[0]?.delta?.content; if(d){ full+=d; onDelta&&onDelta(full); } }catch(e){}
+    }
+  }
+  return full;
+}
+
+// ---------- 顶层 key 用中文名 ----------
+function finalizeCard(text, fallback){
+  let name=(fallback||"").trim();
+  const m=text.match(/Chinese name:\s*(.+)/);
+  if(m){ const v=m[1].trim().replace(/^["']|["']$/g,""); if(v && !/原文未提及/.test(v)) name=v; }
+  if(!name) return text;
+  let key=name.trim();
+  if(/[:#\{\}\[\]&\*!\|>%@`"'\n,]/.test(key)) key='"'+key.replace(/"/g,'\\"')+'"';
+  return text.replace(/^\s*char_name\s*:/, key+":");
+}
+
+// ---------- 生成角色卡（支持批量 / 流式） ----------
+$("genBtn").onclick=async()=>{
+  if(!selectedNames.length){ flash($("genMsg"),"请先选一个角色",true); return; }
+  const btn=$("genBtn"); btn.disabled=true; clearLog("genLog"); $("output").value="";
+
+  const includeNsfw=$("nsfw").checked;
+  const useStream=$("stream").checked;
+  const many=selectedNames.length>1;
+  const tmpl = includeNsfw ? TEMPLATE + NSFW_BLOCK : TEMPLATE;
+  const nsfwRule = includeNsfw
+    ? "6. NSFW_information 段落同样只依据原文，原文未涉及则填「（原文未提及）」，严禁编造性相关设定。"
+    : "6. 不要输出任何 NSFW / 性相关内容。";
+  const sys="你是严谨的角色卡抽取助手，只依据用户提供的小说文本工作，绝不臆造设定。";
+
+  const done=[]; // 已完成并处理好的角色卡块
+  try{
+    for(let i=0;i<selectedNames.length;i++){
+      const nm=selectedNames[i];
+      $("genMsg").innerHTML='<span class="spinner"></span>生成 '+(i+1)+"/"+selectedNames.length+" · "+nm;
+      const ctx=collectContext(nm);
+      logTo("genLog",nm+"：上下文约 "+ctx.length.toLocaleString()+" 字"+($("fullCtx").checked?"（全文）":"（相关段落）"));
+
+      const user=
+        "请为角色「"+nm+"」抽取信息，填入下面的 YAML 模板。\n\n严格要求：\n"+
+        "1. 只使用文本中出现或可合理推断的信息，绝对不要凭空编造。\n"+
+        "2. 文本未提及的字段填「（原文未提及）」，不要留空或删掉该字段。\n"+
+        "3. 不要遗漏文本中关于该角色的任何重要设定。\n"+
+        "4. 可酌情增删子项、调整个别格式，但保持整体结构。\n"+
+        "5. 顶层 key 直接用该角色的中文名，不要写 char_name。\n"+
+        nsfwRule+"\n"+
+        "7. 直接输出填好的 YAML，不要额外解释，不要用代码块包裹。\n\n"+
+        "模板：\n"+tmpl+"\n\n=== 小说文本（与该角色相关）===\n"+ctx;
+      const messages=[{role:"system",content:sys},{role:"user",content:user}];
+      const maxT=parseInt(els.maxTok.value)||4000;
+      const header = many ? "# ========== "+nm+" ==========\n" : "";
+
+      const render=(cur)=>{
+        const parts=done.slice(); parts.push(header+cur);
+        $("output").value=parts.join("\n\n\n"); $("output").scrollTop=$("output").scrollHeight;
+      };
+
+      let raw="";
+      if(useStream){
+        try{ raw=await chatStream(messages,{maxTokens:maxT,onDelta:(f)=>render(f)}); }
+        catch(err){ logTo("genLog",nm+" 流式失败，转普通模式："+err.message,"e"); raw=await chat(messages,{maxTokens:maxT}); }
+      }else{
+        raw=await chat(messages,{maxTokens:maxT});
+      }
+      done.push(header+finalizeCard(stripFence(raw).trim(), nm));
+      $("output").value=done.join("\n\n\n");
+      logTo("genLog",nm+" 完成","g");
+    }
+    $("genMsg").textContent="全部完成 ("+done.length+")";
+  }catch(e){
+    logTo("genLog","错误："+e.message,"e"); $("genMsg").textContent="";
+  }finally{ btn.disabled=false; }
+};
+
+// ---------- 复制 / 下载 ----------
+$("copyBtn").onclick=async()=>{
+  const t=$("output").value; if(!t) return;
+  try{ await navigator.clipboard.writeText(t); flash($("genMsg"),"已复制"); }
+  catch(e){ $("output").select(); document.execCommand("copy"); flash($("genMsg"),"已复制"); }
+};
+$("dlBtn").onclick=()=>{
+  const t=$("output").value; if(!t){ flash($("genMsg"),"没有内容",true); return; }
+  const base = selectedNames.length===1 ? selectedNames[0] : (selectedNames.length>1 ? "角色卡合集" : "character");
+  const name=base.replace(/[\\/:*?"<>|]/g,"_");
+  const blob=new Blob([t],{type:"text/yaml;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name+".yaml";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+
+updateStat();
+</script>
+</body>
+</html>
